@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99c42bca31f454634ab75ae235b4301d, type: 3}
+  m_Name: EconomyConfig
+  m_EditorClassIdentifier: Assembly-CSharp::CatCafe.Day1.EconomyConfig
+  daySeconds: 180
+  nextGuestDelay: 6
+  firstGuestDelay: 2
+  startCoins: 0
+  startCans: 5
+  startTreats: 0
+  visitSeconds: 12
+  breadPrice: 40
+  badPayRatio: 0.5
+  guestWalkSpeed: 1.4
+  payPauseSeconds: 1.5
+  startMood: 100
+  startFullness: 100
+  moodLossPerVisit: 65
+  fullnessLossPerVisit: 65
+  happyAbove: 60
+  annoyedBelow: 20
+  catHurry: 2
+  tiredSlowdown: 0.65
+  eatSeconds: 4
+  resetCatEachDay: 1
+  petMoodPerSecond: 5
+  wandMoodPerSecond: 5
+  wandDistance: 0.9
+  canMood: 60
+  canFullness: 40
+  treatMood: 90
+  treatFullness: 20
+  canPackCount: 3
+  canPackPrice: 30
+  treatPackCount: 3
+  treatPackPrice: 60
+  cakeShelfPrice: 10
+  cakePrice: 80
+  looseItemSeconds: 8

@@ -19,8 +19,8 @@ public class CatIndoorRoaming : MonoBehaviour
     [Min(0.05f)] public float locomotionBlendTime = 0.16f;
     public float standUpDuration = 1.1f;
     public float sitDownDuration = 1.1f;
-    public string CurrentActivity => feeding && feeding.IsBusy ? "Treat: " + feeding.Activity : toyChaser && toyChaser.IsPlaying ? toyChaser.Activity : perching && perching.IsBusy ? perching.Activity : phase.ToString();
-    public bool IsStationary => feeding && feeding.IsBusy ? feeding.IsWaiting : (!toyChaser || !toyChaser.IsPlaying) && (perching && perching.IsBusy ? perching.IsResting : (phase == Phase.Sitting || phase == Phase.Lying || phase == Phase.Grooming) && agent && agent.isOnNavMesh && agent.velocity.sqrMagnitude < 0.0004f);
+    public string CurrentActivity => feeding && feeding.IsBusy ? "Treat: " + feeding.Activity : toyChaser && toyChaser.IsPlaying ? toyChaser.Activity : Overridden ? motionOverride.Activity : perching && perching.IsBusy ? perching.Activity : phase.ToString();
+    public bool IsStationary => feeding && feeding.IsBusy ? feeding.IsWaiting : Overridden ? motionOverride.IsResting : (!toyChaser || !toyChaser.IsPlaying) && (perching && perching.IsBusy ? perching.IsResting : (phase == Phase.Sitting || phase == Phase.Lying || phase == Phase.Grooming) && agent && agent.isOnNavMesh && agent.velocity.sqrMagnitude < 0.0004f);
     enum Phase { Sitting, StandingUp, Turning, Walking, SittingDown, LyingDown, Lying, SittingUp, Grooming, StandingIdleAction }
     Phase phase;
     NavMeshAgent agent;
@@ -33,6 +33,8 @@ public class CatIndoorRoaming : MonoBehaviour
     CatPerching perching;
     CatToyChaser toyChaser;
     CatTreatFeeding feeding;
+    ICatMotionOverride motionOverride;
+    bool Overridden => motionOverride != null && motionOverride.IsControlling;
     float nextVariation;
     float smoothedTurnRate;
     static readonly int Walk = Animator.StringToHash("Walk");
@@ -51,6 +53,7 @@ public class CatIndoorRoaming : MonoBehaviour
         perching = GetComponent<CatPerching>();
         toyChaser = GetComponent<CatToyChaser>();
         feeding = GetComponent<CatTreatFeeding>();
+        motionOverride = GetComponent<ICatMotionOverride>();
         // OnAnimatorMove consumes root yaw; NavMesh keeps translation on the floor.
         animator.applyRootMotion = true;
         agent.updateRotation = false;
@@ -88,6 +91,7 @@ public class CatIndoorRoaming : MonoBehaviour
         if (feeding && feeding.IsBusy) return;
         if (toyChaser && toyChaser.IsPlaying) toyChaser.EndPlay();
         if (perching && perching.IsBusy) { perching.NotifyPettingContact(); return; }
+        if (Overridden) { motionOverride.NotifyPettingContact(); return; }
         if (!agent || !agent.isOnNavMesh) return;
         if (perching) perching.CancelPlan();
         jumpAfterTurning = false;
@@ -107,6 +111,7 @@ public class CatIndoorRoaming : MonoBehaviour
         if (feeding && feeding.IsBusy) return;
         if (toyChaser && toyChaser.IsPlaying) return;
         if (perching && perching.IsBusy) return;
+        if (Overridden) return;
         if (!agent || !agent.isOnNavMesh) return;
         float now = Time.time;
         if (petting.IsBeingPetted)
@@ -221,6 +226,7 @@ public class CatIndoorRoaming : MonoBehaviour
         if (feeding && feeding.IsBusy) { feeding.ApplyRootTurn(animator.deltaRotation); return; }
         if (toyChaser && toyChaser.IsPlaying) { toyChaser.ApplyRootTurn(animator.deltaRotation); return; }
         if (perching && perching.IsBusy) { perching.ApplyRootTurn(animator.deltaRotation); return; }
+        if (Overridden) { motionOverride.ApplyRootTurn(animator.deltaRotation); return; }
         if (!enabled || !agent || !agent.isOnNavMesh) return;
         if (phase != Phase.Walking && phase != Phase.Turning) return;
         // Preserve the imported clip's instantaneous rotation, including blended arcs.
@@ -300,7 +306,7 @@ public class CatIndoorRoaming : MonoBehaviour
     }
     public bool RequestTableVisit(CatPerchSpot target)
     {
-        if (!isActiveAndEnabled || (feeding && feeding.IsBusy) || (toyChaser && toyChaser.IsPlaying) || !perching || perching.IsBusy || petting.IsBeingPetted ||
+        if (!isActiveAndEnabled || Overridden || (feeding && feeding.IsBusy) || (toyChaser && toyChaser.IsPlaying) || !perching || perching.IsBusy || petting.IsBeingPetted ||
             !agent || !agent.enabled || !agent.isOnNavMesh) return false;
         if (!perching.TryPlan(candidatePath, target)) return false;
         invitedTableVisit = true;
