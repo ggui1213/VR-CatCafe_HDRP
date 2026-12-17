@@ -24,7 +24,7 @@ namespace CatCafe.Day1.EditorTools
         const string SimulatorPrefab = "Assets/Samples/XR Interaction Toolkit/3.3.2/XR Interaction Simulator/XR Interaction Simulator.prefab";
         const string WorkingCat = "Adult Cat 02 Gray (Pettable)";
 
-        static readonly Color Paper = Hex("FFF8EF"), Ink = Hex("2B2422"), Grey = Hex("7A6E68"), Pink = Hex("FF7BA5"), Teal = Hex("3FA796"), DarkWood = Hex("5A3A28"), Skin = Hex("F0C9A8");
+        static readonly Color Paper = Hex("FFF8EF"), Ink = Hex("2B2422"), Grey = Hex("7A6E68"), Pink = Hex("FF7BA5"), Teal = Hex("3FA796"), DarkWood = Hex("5A3A28");
 
         static TMP_FontAsset font;
         static DayManager day;
@@ -70,8 +70,8 @@ namespace CatCafe.Day1.EditorTools
             day.floatingTextPrefab = BuildFloatingTextPrefab();
             day.tables = new[]
             {
-                BuildTable("Table A", new Vector3(0.35f, 0f, 2.75f), -1f),
-                BuildTable("Table B", new Vector3(-1.9f, 0f, 1.2f), 1f),
+                BuildTable("Table A", new Vector3(0.35f, 0f, 2.75f)),
+                BuildTable("Table B", new Vector3(-1.9f, 0f, 1.2f)),
             };
             var bowl = BuildBowl();
             BuildCat(bowl);
@@ -98,8 +98,7 @@ namespace CatCafe.Day1.EditorTools
 
         // ---------- Room ----------
 
-        /// <param name="side">-1: guests and cat come round the left of the chair; 1: round the right.</param>
-        static TableStation BuildTable(string name, Vector3 position, float side)
+        static TableStation BuildTable(string name, Vector3 position)
         {
             var root = Point(name, world, position, 0f);
             Prop("round_table", root, Vector3.zero, 0f);
@@ -107,8 +106,10 @@ namespace CatCafe.Day1.EditorTools
             var table = root.gameObject.AddComponent<TableStation>();
             table.day = day;
             table.seat = Point("Seat", root, new Vector3(0f, 0f, 0.72f), 180f);
-            table.aisle = Point("Aisle", root, new Vector3(0.62f * side, 0f, 0.95f), 180f);
-            table.catSpot = Point("Cat Spot", root, new Vector3(0.78f * side, 0f, 0.35f), 0f);
+            // Guests come round the back of the chair, sit down from their right and get up to their left.
+            table.wayIn = Point("Way In", table.seat, new Vector3(0.68f, 0f, -0.6f), 0f);
+            table.wayOut = Point("Way Out", table.seat, new Vector3(-0.75f, 0f, -0.75f), 0f);
+            table.catSpot = Point("Cat Spot", root, new Vector3(-0.78f, 0f, 0.35f), 0f); // on the side where the guest does not get up
             table.underSpot = Point("Under Spot", root, new Vector3(0f, 0f, -0.3f), 0f);
             table.plateSpot = Point("Plate Spot", root, new Vector3(0f, 0.81f, 0.22f), 0f);
             return table;
@@ -146,6 +147,8 @@ namespace CatCafe.Day1.EditorTools
             cat.day = day;
             cat.bowl = bowl;
             cat.wand = Object.FindFirstObjectByType<CatTeaserWand>();
+            cat.wand.transform.position += Vector3.left * 0.9f; // out of the way of guests walking to Table B
+            EditorUtility.SetDirty(cat.wand.transform);
             cat.fur = working.GetComponentsInChildren<Renderer>().Where(r => r.name == "Cat_Body" || r.name == "Cat_Fur").ToArray();
             day.cat = cat;
             foreach (var edited in new Object[] { working, working.GetComponent<CatPerching>(), working.GetComponent<Animator>(), working.transform }) EditorUtility.SetDirty(edited);
@@ -246,6 +249,7 @@ namespace CatCafe.Day1.EditorTools
             body.isKinematic = true; // RoomGrabbablePhysics turns physics on once it has been held
             body.interpolation = RigidbodyInterpolation.Interpolate;
             var grab = root.AddComponent<XRGrabInteractable>();
+            grab.throwOnDetach = false; // set down where the hand lets go, never flung off the table
             grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
             grab.useDynamicAttach = true;
             root.AddComponent<RoomGrabbablePhysics>();
@@ -253,22 +257,16 @@ namespace CatCafe.Day1.EditorTools
             return SavePrefab(root).GetComponent<CafeItem>();
         }
 
-        // ---------- Guests (placeholder people) ----------
+        // ---------- Guests ----------
 
         static GuestController BuildGuestPrefab()
         {
             var root = new GameObject("Guest");
             var guest = root.AddComponent<GuestController>();
-            guest.model = Point("Model", root.transform, Vector3.zero, 0f);
-            guest.body = Shape(PrimitiveType.Capsule, "Body", guest.model, new Vector3(0f, 0.68f, 0f), new Vector3(0.36f, 0.6f, 0.28f), Hex("6E8FB5")).GetComponent<Renderer>();
-            guest.outfits = new[] { Hex("6E8FB5"), Hex("D98C6A"), Hex("7FA87A"), Hex("B58AC2") };
-            Shape(PrimitiveType.Sphere, "Head", guest.model, new Vector3(0f, 1.42f, 0f), new Vector3(0.25f, 0.28f, 0.25f), Skin);
-            Shape(PrimitiveType.Sphere, "Hair", guest.model, new Vector3(0f, 1.47f, -0.025f), new Vector3(0.275f, 0.26f, 0.27f), Ink);
-            foreach (float x in new[] { -0.05f, 0.05f })
-                Shape(PrimitiveType.Sphere, "Eye", guest.model, new Vector3(x, 1.42f, 0.12f), new Vector3(0.025f, 0.035f, 0.02f), Ink);
-            guest.popupPoint = Point("Popup Point", guest.model, new Vector3(0f, 1.85f, 0f), 0f);
+            guest.people = PeopleBuilder.Build(Root + "/Prefabs");
+            guest.popupPoint = Point("Popup Point", root.transform, new Vector3(0f, 1.7f, 0f), 0f);
 
-            var sign = Point("Order Sign", guest.model, new Vector3(0f, 1.82f, 0f), 0f);
+            var sign = Point("Order Sign", root.transform, new Vector3(0f, 1.62f, 0f), 0f);
             sign.gameObject.AddComponent<Billboard>();
             var canvas = WorldCanvas("Canvas", sign, new Vector2(400, 200), 0.001f);
             Panel(canvas, "Card", new Rect(0, 0, 400, 200), Paper);

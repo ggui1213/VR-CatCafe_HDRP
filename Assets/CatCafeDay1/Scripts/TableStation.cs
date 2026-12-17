@@ -6,7 +6,7 @@ namespace CatCafe.Day1
     public class TableStation : MonoBehaviour
     {
         public DayManager day;
-        [Tooltip("客人坐的位置 / 走过椅子旁边的点 / 猫陪客人的点 / 猫躲起来的点 / 盘子的点")] public Transform seat, aisle, catSpot, underSpot, plateSpot;
+        [Tooltip("客人坐的位置 / 进来绕过椅子的点 / 离开绕过椅子的点 / 猫陪客人的点 / 猫躲起来的点 / 盘子的点")] public Transform seat, wayIn, wayOut, catSpot, underSpot, plateSpot;
         public Vector3 serveZone = new Vector3(0.9f, 0.4f, 0.9f);
 
         static readonly Collider[] hits = new Collider[32];

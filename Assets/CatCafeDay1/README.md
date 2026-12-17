@@ -19,3 +19,7 @@
 | R | 手回到默认位置 |
 
 平板上的按钮也可以直接用鼠标左键点。头显里不用 F1：把左手掌心转向脸，平板就会出现。
+
+## Guests
+
+The six guests and their animations come from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, see `People/LICENSE-Microsoft-Rocketbox.md`). Textures were reduced and converted for HDRP. `Editor/PeopleImporter.cs` sets how they are imported and `Editor/PeopleBuilder.cs` builds their materials, animators and prefabs.
